@@ -1,0 +1,207 @@
+// VideoVolt — Prisma Schema
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────
+
+enum Role {
+  admin
+  client
+}
+
+enum ProjectStatus {
+  submitted
+  brief_review
+  filming
+  editing
+  internal_review
+  client_review
+  revisions
+  completed
+  cancelled
+}
+
+// ─────────────────────────────────────────
+// PACKAGES
+// Plan tiers offered by VideoVolt
+// ─────────────────────────────────────────
+
+model Package {
+  id               String    @id @default(cuid())
+  name             String    // e.g. "Starter", "Growth", "Scale"
+  pricePence       Int       // e.g. 49900 = £499/month
+  videosPerMonth   Int       // quota of video projects per month
+  maxRevisions     Int       @default(2)
+  slaDays          Int       @default(7) // target delivery days
+  features         Json      @default("[]") // array of feature strings for display
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  clients          Client[]
+
+  @@index([isActive])
+}
+
+// ─────────────────────────────────────────
+// CLIENTS
+// An organisation (company) subscribed to VideoVolt
+// ─────────────────────────────────────────
+
+model Client {
+  id               String    @id @default(cuid())
+  name             String
+  slug             String    @unique // used in URLs, e.g. "acme-corp"
+  packageId        String
+  package          Package   @relation(fields: [packageId], references: [id])
+  packageStartDate DateTime  @default(now())
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  users            User[]
+  projects         Project[]
+  quotaUsage       QuotaUsage[]
+
+  @@index([slug])
+  @@index([packageId])
+}
+
+// ─────────────────────────────────────────
+// USERS
+// Admins (internal team) and Clients (marketing managers)
+// ─────────────────────────────────────────
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  name             String
+  role             Role      @default(client)
+  clientId         String?   // null for admins
+  client           Client?   @relation(fields: [clientId], references: [id])
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  projectsCreated  Project[] @relation("CreatedBy")
+  projectsAssigned Project[] @relation("AssignedTo")
+  comments         Comment[]
+  deliverables     Deliverable[]
+
+  @@index([email])
+  @@index([clientId])
+  @@index([role])
+}
+
+// ─────────────────────────────────────────
+// PROJECTS
+// A single video production request
+// ─────────────────────────────────────────
+
+model Project {
+  id               String        @id @default(cuid())
+  title            String
+  clientId         String
+  client           Client        @relation(fields: [clientId], references: [id])
+  status           ProjectStatus @default(submitted)
+  brief            Json          // structured brief answers (see BriefSchema)
+  revisionsUsed    Int           @default(0)
+  revisionsAllowed Int           @default(2)
+  dueDate          DateTime?
+  completedAt      DateTime?
+  createdById      String
+  createdBy        User          @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedToId     String?
+  assignedTo       User?         @relation("AssignedTo", fields: [assignedToId], references: [id])
+  adminNotes       String?       // internal-only notes
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  comments         Comment[]
+  deliverables     Deliverable[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────
+// DELIVERABLES
+// A versioned video link attached to a project
+// e.g. Draft 1, Revision 1, Final
+// ─────────────────────────────────────────
+
+model Deliverable {
+  id               String    @id @default(cuid())
+  projectId        String
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version          Int       // 1, 2, 3 ...
+  label            String    // "Draft", "Revision 1", "Final"
+  videoUrl         String    // Vimeo embed URL or direct link
+  isCurrent        Boolean   @default(true)
+  uploadedById     String
+  uploadedBy       User      @relation(fields: [uploadedById], references: [id])
+  createdAt        DateTime  @default(now())
+
+  comments         Comment[]
+
+  @@index([projectId])
+  @@index([isCurrent])
+}
+
+// ─────────────────────────────────────────
+// COMMENTS
+// Feedback thread on a project or specific deliverable
+// ─────────────────────────────────────────
+
+model Comment {
+  id               String       @id @default(cuid())
+  projectId        String
+  project          Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliverableId    String?
+  deliverable      Deliverable? @relation(fields: [deliverableId], references: [id])
+  userId           String
+  user             User         @relation(fields: [userId], references: [id])
+  body             String
+  isInternal       Boolean      @default(false) // admin-only notes, hidden from client
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([projectId])
+  @@index([deliverableId])
+  @@index([userId])
+  @@index([isInternal])
+}
+
+// ─────────────────────────────────────────
+// QUOTA USAGE
+// Monthly video quota tracking per client
+// ─────────────────────────────────────────
+
+model QuotaUsage {
+  id               String    @id @default(cuid())
+  clientId         String
+  client           Client    @relation(fields: [clientId], references: [id])
+  periodStart      DateTime  // first day of the billing month
+  videosUsed       Int       @default(0)
+  videosAllowed    Int       // snapshot of package limit at time of period
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([clientId, periodStart])
+  @@index([clientId])
+  @@index([periodStart])
+}
