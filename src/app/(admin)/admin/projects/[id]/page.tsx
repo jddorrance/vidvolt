@@ -1,22 +1,29 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { ADMIN_STATUS_LABELS, ADMIN_NEXT_STATUSES, formatDate, formatDateRelative } from "@/lib/utils";
+import { useParams } from "next/navigation";
+import { ADMIN_STATUS_LABELS, ADMIN_NEXT_STATUSES, formatDate, formatDateRelative, type ProjectStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/projects/status-badge";
 import { RevisionTracker } from "@/components/projects/revision-tracker";
 import { CommentThread } from "@/components/projects/comment-thread";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Film, ChevronDown, Plus, Calendar, User } from "lucide-react";
+import { ArrowLeft, Film, Plus, Calendar, User } from "lucide-react";
 import Link from "next/link";
-import { ProjectStatus } from "@prisma/client";
+
+type Comment = {
+  id: string;
+  body: string;
+  isInternal: boolean;
+  createdAt: string;
+  user: { id: string; name: string; role: string };
+};
 
 type Project = {
   id: string;
   title: string;
-  status: ProjectStatus;
+  status: string;
   revisionsUsed: number;
   revisionsAllowed: number;
   dueDate?: string | null;
@@ -28,12 +35,11 @@ type Project = {
   createdBy: { id: string; name: string; email: string };
   assignedTo?: { id: string; name: string } | null;
   deliverables: Array<{ id: string; version: number; label: string; videoUrl: string; isCurrent: boolean; createdAt: string }>;
-  comments: Array<{ id: string; body: string; isInternal: boolean; createdAt: string; user: { id: string; name: string; role: string } }>;
+  comments: Comment[];
 };
 
 export default function AdminProjectDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusUpdating, setStatusUpdating] = useState(false);
@@ -53,7 +59,7 @@ export default function AdminProjectDetailPage() {
     fetchProject();
   }, [fetchProject]);
 
-  async function updateStatus(status: ProjectStatus) {
+  async function updateStatus(status: string) {
     if (!project) return;
     setStatusUpdating(true);
     setError(null);
@@ -105,7 +111,7 @@ export default function AdminProjectDetailPage() {
   if (!project) return <p className="text-sm text-gray-500">Project not found.</p>;
 
   const currentDeliverable = project.deliverables.find((d) => d.isCurrent);
-  const nextStatuses = ADMIN_NEXT_STATUSES[project.status] ?? [];
+  const nextStatuses = ADMIN_NEXT_STATUSES[project.status as ProjectStatus] ?? [];
 
   return (
     <div className="space-y-6">
@@ -153,7 +159,7 @@ export default function AdminProjectDetailPage() {
                     loading={statusUpdating}
                     onClick={() => updateStatus(status)}
                   >
-                    {status === "completed" ? "Mark complete" : `Move to: ${ADMIN_STATUS_LABELS[status]}`}
+                    {status === "completed" ? "Mark complete" : `Move to: ${ADMIN_STATUS_LABELS[status as ProjectStatus]}`}
                   </Button>
                 ))}
               </div>
@@ -255,7 +261,7 @@ export default function AdminProjectDetailPage() {
               deliverableId={currentDeliverable?.id}
               onCommentAdded={(c) =>
                 setProject((p) =>
-                  p ? { ...p, comments: [...p.comments, c] } : p
+                  p ? { ...p, comments: [...p.comments, c as Comment] } : p
                 )
               }
             />

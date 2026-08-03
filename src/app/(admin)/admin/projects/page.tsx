@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_STATUS_LABELS, formatDate, formatDateRelative } from "@/lib/utils";
+import { ADMIN_STATUS_LABELS, formatDate, formatDateRelative, type ProjectStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/projects/status-badge";
 import { RevisionTracker } from "@/components/projects/revision-tracker";
 import { PageHeader } from "@/components/layout/page-header";
@@ -9,11 +9,10 @@ import { Card } from "@/components/ui/card";
 import { ArrowRight, Calendar } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ProjectStatus } from "@prisma/client";
 
 export const metadata: Metadata = { title: "All Projects" };
 
-const STATUS_GROUPS: { label: string; statuses: ProjectStatus[] }[] = [
+const STATUS_GROUPS: { label: string; statuses: string[] }[] = [
   { label: "Needs attention", statuses: ["submitted", "client_review"] },
   { label: "In production", statuses: ["brief_review", "filming", "editing", "internal_review", "revisions"] },
   { label: "Completed", statuses: ["completed"] },

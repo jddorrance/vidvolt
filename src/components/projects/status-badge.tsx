@@ -1,16 +1,16 @@
 import { Badge } from "@/components/ui/badge";
-import { CLIENT_STATUS_LABELS, ADMIN_STATUS_LABELS, getStatusColor } from "@/lib/utils";
-import { ProjectStatus } from "@prisma/client";
+import { CLIENT_STATUS_LABELS, ADMIN_STATUS_LABELS, getStatusColor, type ProjectStatus } from "@/lib/utils";
 
 interface StatusBadgeProps {
-  status: ProjectStatus;
+  status: string;
   role?: "admin" | "client";
   dot?: boolean;
 }
 
 export function StatusBadge({ status, role = "client", dot = true }: StatusBadgeProps) {
-  const label = role === "admin" ? ADMIN_STATUS_LABELS[status] : CLIENT_STATUS_LABELS[status];
-  const color = getStatusColor(status);
+  const s = status as ProjectStatus;
+  const label = role === "admin" ? ADMIN_STATUS_LABELS[s] : CLIENT_STATUS_LABELS[s];
+  const color = getStatusColor(s);
   return (
     <Badge color={color} dot={dot}>
       {label}

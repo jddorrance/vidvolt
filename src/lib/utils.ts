@@ -1,7 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format, formatDistanceToNow } from "date-fns";
-import { ProjectStatus } from "@prisma/client";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -15,7 +14,7 @@ export function formatCurrency(pence: number): string {
   }).format(pence / 100);
 }
 
-export function formatDate(date: Date | string): string {
+export function formatDate(date: Date | string | number): string {
   return format(new Date(date), "d MMM yyyy");
 }
 
@@ -24,8 +23,19 @@ export function formatDateRelative(date: Date | string): string {
 }
 
 // ─── Project Status ───────────────────────────────────────────────
+// Defined as a string union — SQLite stores status as plain strings
 
-// What clients see (simplified labels)
+export type ProjectStatus =
+  | "submitted"
+  | "brief_review"
+  | "filming"
+  | "editing"
+  | "internal_review"
+  | "client_review"
+  | "revisions"
+  | "completed"
+  | "cancelled";
+
 export const CLIENT_STATUS_LABELS: Record<ProjectStatus, string> = {
   submitted: "Submitted",
   brief_review: "In Production",
@@ -38,7 +48,6 @@ export const CLIENT_STATUS_LABELS: Record<ProjectStatus, string> = {
   cancelled: "Cancelled",
 };
 
-// What admins see (full labels)
 export const ADMIN_STATUS_LABELS: Record<ProjectStatus, string> = {
   submitted: "Submitted",
   brief_review: "Brief Review",
@@ -62,7 +71,6 @@ export const STATUS_ORDER: ProjectStatus[] = [
   "completed",
 ];
 
-// Admin can advance status to these next states
 export const ADMIN_NEXT_STATUSES: Partial<Record<ProjectStatus, ProjectStatus[]>> = {
   submitted: ["brief_review", "cancelled"],
   brief_review: ["filming", "cancelled"],
@@ -73,7 +81,9 @@ export const ADMIN_NEXT_STATUSES: Partial<Record<ProjectStatus, ProjectStatus[]>
   revisions: ["editing", "completed"],
 };
 
-export function getStatusColor(status: ProjectStatus): "blue" | "amber" | "violet" | "green" | "red" | "gray" {
+export function getStatusColor(
+  status: ProjectStatus
+): "blue" | "amber" | "violet" | "green" | "red" | "gray" {
   switch (status) {
     case "submitted":
       return "blue";
@@ -81,11 +91,10 @@ export function getStatusColor(status: ProjectStatus): "blue" | "amber" | "viole
     case "filming":
     case "editing":
     case "internal_review":
+    case "revisions":
       return "amber";
     case "client_review":
       return "violet";
-    case "revisions":
-      return "amber";
     case "completed":
       return "green";
     case "cancelled":

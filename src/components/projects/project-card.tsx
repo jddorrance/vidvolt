@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { cn, formatDate, formatDateRelative, getProgressPercent } from "@/lib/utils";
+import { cn, formatDate, formatDateRelative, getProgressPercent, type ProjectStatus } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "./status-badge";
 import { RevisionTracker } from "./revision-tracker";
-import { ProjectStatus } from "@prisma/client";
 import { Calendar, ArrowRight } from "lucide-react";
 
 interface ProjectCardProps {
   project: {
     id: string;
     title: string;
-    status: ProjectStatus;
+    status: string;
     revisionsUsed: number;
     revisionsAllowed: number;
     dueDate?: Date | string | null;
@@ -22,7 +21,7 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, role = "client", href }: ProjectCardProps) {
-  const progress = getProgressPercent(project.status);
+  const progress = getProgressPercent(project.status as ProjectStatus);
   const isComplete = project.status === "completed";
 
   return (
@@ -58,10 +57,10 @@ export function ProjectCard({ project, role = "client", href }: ProjectCardProps
               {project.dueDate && (
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
-                  {formatDate(project.dueDate)}
+                  {formatDate(project.dueDate as string)}
                 </span>
               )}
-              <span>{formatDateRelative(project.updatedAt)}</span>
+              <span>{formatDateRelative(project.updatedAt as string)}</span>
             </div>
           </div>
         </div>

@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { updateProjectStatusSchema } from "@/lib/validations";
-import { ADMIN_NEXT_STATUSES } from "@/lib/utils";
-import { ProjectStatus } from "@prisma/client";
+import { ADMIN_NEXT_STATUSES, type ProjectStatus } from "@/lib/utils";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await auth();
@@ -20,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
 
   const { status, adminNotes } = parsed.data;
-  const nextAllowed = ADMIN_NEXT_STATUSES[project.status];
+  const nextAllowed = ADMIN_NEXT_STATUSES[project.status as ProjectStatus];
 
   if (nextAllowed && !nextAllowed.includes(status as ProjectStatus)) {
     return NextResponse.json(

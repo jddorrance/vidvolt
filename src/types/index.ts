@@ -1,4 +1,5 @@
-import { Project, Client, Package, User, Comment, Deliverable, QuotaUsage, ProjectStatus } from "@prisma/client";
+import { Project, Client, Package, User, Comment, Deliverable, QuotaUsage } from "@prisma/client";
+import { type ProjectStatus } from "@/lib/utils";
 
 // ── Augment NextAuth session ──────────────────────────────────────
 
@@ -55,4 +56,4 @@ export type AdminDashboardData = {
   recentProjects: (ProjectSummary & { client: Pick<Client, "id" | "name" | "slug"> })[];
 };
 
-export { ProjectStatus };
+export type { ProjectStatus };
